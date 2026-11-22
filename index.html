@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Din Personlige Julekalender 🎄</title>
+    
+    <!-- Tailwind CSS til responsivt layout og moderne styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Stemningsfulde Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Brugerdefinerede variabler og juletema */
+        :root {
+            --bg-dark: #0f2419;
+            --bg-card: #7a141e;
+            --bg-card-hover: #921824;
+            --gold-primary: #e5b84b;
+            --gold-light: #f7dc88;
+            --cream: #fdf8ee;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top center, #1b3d2b 0%, #0b1c13 65%, #06100b 100%);
+            color: var(--cream);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .font-christmas {
+            font-family: 'Mountains of Christmas', cursive;
+        }
+
+        .font-serif-elegant {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Snefnug baggrunds-canvas */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Metro / Bento-grid system med dense packing (ingen huller i puslespillet) */
+        .metro-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-rows: 120px;
+            grid-auto-flow: dense;
+            gap: 0.85rem;
+        }
+
+        @media (min-width: 640px) {
+            .metro-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                grid-auto-rows: 130px;
+                gap: 1.1rem;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .metro-grid {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-auto-rows: 135px;
+                gap: 1.25rem;
+            }
+        }
+
+        /* Metro-flise størrelser */
+        .tile-normal {
+            grid-column: span 1;
+            grid-row: span 1;
+        }
+
+        .tile-wide {
+            grid-column: span 2;
+            grid-row: span 1;
+        }
+
+        .tile-tall {
+            grid-column: span 1;
+            grid-row: span 2;
+        }
+
+        .tile-large {
+            grid-column: span 2;
+            grid-row: span 2;
+        }
+
+        /* 3D perspektiv til kalenderlågerne */
+        .door-container {
+            perspective: 1000px;
+            height: 100%;
+            width: 100%;
+        }
+
+        .door-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .door-card:hover {
+            transform: translateY(-4px) scale(1.015);
+            box-shadow: 0 14px 28px -5px rgba(0, 0, 0, 0.65), 0 0 18px rgba(229, 184, 75, 0.3);
+        }
+
+        /* Låge udseende - Lukket tilstand */
+        .door-closed {
+            background: linear-gradient(145deg, #8b1622 0%, #5e0d15 100%);
+            border: 2px dashed rgba(229, 184, 75, 0.65);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.35), 0 6px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Særlig gylden-grøn glans på de store fremhævede Metro-fliser */
+        .door-closed.door-featured {
+            background: linear-gradient(145deg, #9d1927 0%, #630c15 55%, #1d3b2a 100%);
+            border: 2px solid rgba(229, 184, 75, 0.85);
+        }
+
+        /* Særlig glød for dagens aktuelle låge (hvis ikke åbnet endnu) */
+        .door-today {
+            border: 2px solid var(--gold-light) !important;
+            box-shadow: 0 0 22px rgba(247, 220, 136, 0.5), inset 0 0 15px rgba(247, 220, 136, 0.25);
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 14px rgba(247, 220, 136, 0.35); }
+            50% { box-shadow: 0 0 28px rgba(247, 220, 136, 0.8); }
+        }
+
+        /* Låge udseende - Åbnet tilstand */
+        .door-opened {
+            background: linear-gradient(145deg, #163324 0%, #0d2117 100%);
+            border: 2px solid rgba(229, 184, 75, 0.45);
+            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Ryste-animation når man klikker på en fremtidig låge */
+        @keyframes shakeDoor {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-6px) rotate(-2deg); }
+            40% { transform: translateX(6px) rotate(2deg); }
+            60% { transform: translateX(-5px) rotate(-1.5deg); }
+            80% { transform: translateX(5px) rotate(1.5deg); }
+        }
+
+        .animate-shake {
+            animation: shakeDoor 0.45s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* Pop-up Modal animation */
+        .modal-backdrop {
+            backdrop-filter: blur(6px);
+            background-color: rgba(5, 14, 9, 0.78);
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #fffdf9 0%, #f8efe0 100%);
+            color: #2b1810;
+            border: 3px solid var(--gold-primary);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(229, 184, 75, 0.3);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+
+        /* Kupon boks indeni julekortet */
+        .coupon-box {
+            background: repeating-linear-gradient(
+                45deg,
+                #fdf6e7,
+                #fdf6e7 10px,
+                #faeed4 10px,
+                #faeed4 20px
+            );
+            border: 2px dashed #b91c1c;
+        }
+
+        /* Toast besked animation */
+        #toast-notification {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-300 selection:text-red-950">
+
+    <!-- Dalende snefnug baggrund -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Hovedindhold -->
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col min-h-screen">
+        
+        <!-- Header / Titel -->
+        <header class="text-center mb-8 sm:mb-12">
+            <div class="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-red-950/80 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium mb-4 shadow-md">
+                <span>✨</span>
+                <span id="header-subtitle">24 små overraskelser frem mod juleaften</span>
+                <span>•</span>
+                <span id="progress-badge" class="text-amber-300 font-semibold">0/24 åbnet</span>
+                <span>✨</span>
+            </div>
+            
+            <h1 class="font-christmas text-5xl sm:text-6xl md:text-7xl font-bold text-amber-300 drop-shadow-[0_4px_12px_rgba(0,0,0,0.7)] tracking-wide">
+                Glædelig Jul, Min Skat
+            </h1>
+            
+            <p class="mt-3 text-amber-100/85 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+                Hver dag i december gemmer der sig en lille hilsen, et minde eller en forkælelse til næste gang vi er sammen. Klik på dagens dato for at åbne!
+            </p>
+
+            <!-- Status indikator (viser om test-tilstand er aktiv) -->
+            <div id="test-banner" class="hidden mt-4 inline-block bg-amber-500 text-red-950 font-bold text-xs px-4 py-1.5 rounded-full shadow-lg">
+                🛠️ TEST-TILSTAND AKTIV: Alle låger kan åbnes uanset dato
+            </div>
+        </header>
+
+        <!-- Metro / Bento-gitter med de 24 låger -->
+        <main class="flex-grow">
+            <div id="calendar-grid" class="metro-grid">
+                <!-- Lågerne genereres automatisk af JavaScript -->
+            </div>
+        </main>
+
+        <!-- Footer med hukommelses-status og diskrete kontrolknapper til opretteren -->
+        <footer class="mt-14 pt-6 border-t border-amber-400/15 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-amber-100/60">
+            <div class="flex items-center gap-3">
+                <p>Lavet med kærlighed til dig ❤️</p>
+                <span id="save-status-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-emerald-300 text-[11px]">
+                    <span>✓</span>
+                    <span id="save-status-text">Gemt automatisk i browseren</span>
+                </span>
+            </div>
+            
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="toggle-test-btn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-amber-400/20 text-amber-200/80 transition cursor-pointer">
+                    Test-tilstand: <span id="test-status-text" class="font-semibold">Fra</span>
+                </button>
+                
+                <button id="reset-doors-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-400/30 text-red-200 transition cursor-pointer">
+                    Nulstil åbnede låger
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Pop-up Modal til dagens julekort -->
+    <div id="door-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop opacity-0" role="dialog" aria-modal="true">
+        <div id="modal-card-content" class="modal-card relative w-full max-w-lg rounded-2xl p-6 sm:p-8 transform scale-90 opacity-0 max-h-[90vh] overflow-y-auto">
+            
+            <!-- Luk-knap i hjørnet -->
+            <button id="close-modal-btn" type="button" aria-label="Luk vindue" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-red-900/10 hover:bg-red-900/20 text-red-950 flex items-center justify-center transition cursor-pointer font-bold text-lg">
+                ✕
+            </button>
+
+            <!-- Dato-badge -->
+            <div class="flex items-center justify-center mb-3">
+                <span id="modal-date-badge" class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-red-800 text-amber-200 text-xs sm:text-sm font-semibold shadow-sm">
+                    🎄 1. December
+                </span>
+            </div>
+
+            <!-- Overskrift -->
+            <h2 id="modal-title" class="font-serif-elegant text-2xl sm:text-3xl font-bold text-center text-red-950 mb-4 leading-snug">
+                Velkommen til december!
+            </h2>
+
+            <!-- Dekorativ skillelinje -->
+            <div class="flex items-center justify-center gap-3 mb-5 text-amber-600/70">
+                <span class="h-px w-12 bg-amber-600/40"></span>
+                <span>❄️</span>
+                <span class="h-px w-12 bg-amber-600/40"></span>
+            </div>
+
+            <!-- Valgfrit billede (skjules automatisk hvis billedeUrl er tom) -->
+            <div id="modal-image-wrapper" class="hidden mb-5 rounded-xl overflow-hidden border-2 border-amber-600/30 shadow-md">
+                <img id="modal-image" src="" alt="Juleoverraskelse" class="w-full h-56 object-cover" onerror="this.parentElement.classList.add('hidden')">
+            </div>
+
+            <!-- Personlig besked -->
+            <p id="modal-message" class="text-stone-800 text-base sm:text-lg leading-relaxed text-center whitespace-pre-line mb-6">
+                Her står dagens søde besked.
+            </p>
+
+            <!-- Valgfri Kupon / Gavebevis (skjules automatisk hvis kupon er tom) -->
+            <div id="modal-coupon-wrapper" class="hidden coupon-box rounded-xl p-4 sm:p-5 text-center mb-6 shadow-sm">
+                <div class="text-xs uppercase tracking-widest font-bold text-red-800 mb-1">
+                    🎟️ Dagens Forkælelses-kupon
+                </div>
+                <p id="modal-coupon-text" class="font-serif-elegant text-lg sm:text-xl font-bold text-red-950">
+                    Gælder til en valgfri filmaften!
+                </p>
+            </div>
+
+            <!-- Luk-knap nederst -->
+            <div class="text-center">
+                <button id="modal-done-btn" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-800 to-red-900 hover:from-red-700 hover:to-red-800 text-amber-100 font-semibold shadow-md transition transform active:scale-95 cursor-pointer">
+                    Gem i hjertet ❤️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sød advarsels-toast ved forsøg på at åbne fremtidig låge -->
+    <div id="toast-notification" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-24 opacity-0 z-50 pointer-events-none w-[90%] max-w-md">
+        <div class="bg-red-950/95 border-2 border-amber-400 text-amber-100 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3.5">
+            <span class="text-2xl shrink-0">🎅</span>
+            <p id="toast-message" class="text-sm sm:text-base font-medium leading-snug">
+                Hov, ikke snyde! Du må vente til december.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. VALGFRI CLOUD-SYNKRONISERING (FIREBASE REALTIME DATABASE)
+           -------------------------------------------------------------------------
+           Som standard gemmes alt automatisk og sikkert i hendes browser (localStorage),
+           så når hun lukker siden og åbner den igen, er alle hendes låger bevaret.
+           
+           Hvis du lægger siden på nettet (f.eks. GitHub Pages) og vil have, at den
+           også husker åbnede låger på tværs af hendes telefon og computer, kan du
+           oprette en gratis Firebase Realtime Database og indsætte dens URL herunder:
+           Eksempel: "https://dit-projekt-default-rtdb.europe-west1.firebasedatabase.app"
+           Lad den blot være tom (""), hvis du bruger den indbyggede browser-hukommelse.
+           ========================================================================= */
+        const FIREBASE_DB_URL = "";
+
+        /* =========================================================================
+           2. REDIGER INDHOLDET & STØRRELSEN PÅ DE 24 LÅGER HERUNDER
+           -------------------------------------------------------------------------
+           Sådan tilpasser du kalenderen:
+           - dag: Tallet på lågen (1 til 24)
+           - size: Størrelsen i Metro-gitteret:
+               'normal' (1x1 felt), 'wide' (2 bred x 1 høj),
+               'tall' (1 bred x 2 høj), 'large' (2 bred x 2 høj)
+           - titel: Overskriften indeni julekortet
+           - besked: Din personlige besked til hende
+           - kupon: (Valgfri) Lad den være "" hvis der ikke skal være en kupon
+           - billedeUrl: (Valgfri) Indsæt link til et billede, eller lad den være ""
+           ========================================================================= */
+        const KALENDER_DATA = [
+            {
+                dag: 1,
+                size: "large",
+                titel: "Så er det endelig december! 🎄",
+                besked: "Glædelig 1. december, min skat! Jeg har lavet denne lille julekalender til dig, så du har en lille grund til at smile hver eneste dag frem mod juleaften – og så vi har masser at glæde os til, hver gang vi ses!",
+                kupon: "Gælder til en stor kop varm kakao med flødeskum næste gang vi er sammen!",
+                billedeUrl: ""
+            },
+            {
+                dag: 2,
+                size: "normal",
+                titel: "En lille påmindelse ❤️",
+                besked: "Bare så du ved det: Du er det bedste, der nogensinde er sket for mig. Selvom vi ikke er sammen hver dag, er du altid i mine tanker.",
+                kupon: "",
+                billedeUrl: ""
+            },
+            {
+                dag: 3,
+                size: "wide",
+                titel: "Filmaften under dynen 🎬",
+                besked: "Næste gang vi er sammen, bestemmer du fuldstændig! Om det skal være en klassisk julefilm, en rom-com eller noget helt tredje, så står jeg for snacks og hygge.",
+                kupon: "100% vetoret på filmvalget + valgfri juleslik næste gang vi ses",
+                billedeUrl: ""
+            },
+            {
+                dag: 4,
+                size: "normal",
+                titel: "Vintergåtur hånd i hånd ❄️",
+                besked: "Lad os pakke os godt ind i halstørklæder og vanter og gå en tur ud i kulden for at kigge på julelys i vinduerne, når vi ses næste gang.",
+                kupon: "En hyggelig gåtur med varm kaffe eller gløgg på farten",
+                billedeUrl: ""
+            },
+            {
+                dag: 5,
+                size: "tall",
+                titel: "Du fortjener forkælelse ✨",
+                besked: "Har du haft en travl uge? Næste gang vi er sammen, skal du bare læne dig tilbage, slappe helt af og lade mig varte dig op.",
+                kupon: "20 minutters ryg- og nakkemassage (uden brok!)",
+                billedeUrl: ""
+            },
+            {
+                dag: 6,
+                size: "large",
+                titel: "Weekend-hygge sammen 🕯️",
+                besked: "Der er intet bedre sted at være end lige ved siden af dig. Jeg glæder mig allerede til vores næste hyggelige morgen sammen uden vækkeur.",
+                kupon: "Lækker morgenmad på sengen næste gang vi vågner sammen",
+                billedeUrl: ""
+            },
+            {
+                dag: 7,
+                size: "normal",
+                titel: "2. søndag i advent 🌟",
+                besked: "Så tænder vi det andet lys i kransen. Jeg elsker at skabe små juletraditioner sammen med dig.",
+                kupon: "Vi bager æbleskiver eller pebernødder næste gang vi er sammen",
+                billedeUrl: ""
+            },
+            {
+                dag: 8,
+                size: "normal",
+                titel: "Bare fordi... 💌",
+                besked: "Dit smil kan smelte selv den hårdeste frost. Husk at passe godt på dig selv – jeg glæder mig allerede til næste gang jeg får lov at kramme dig!",
+                kupon: "",
+                billedeUrl: ""
+            },
+            {
+                dag: 9,
+                size: "wide",
+                titel: "Kokken har fri 🍝",
+                besked: "Næste gang vi spiser sammen, skal du ikke røre en finger i køkkenet. Sæt dig i sofaen med benene oppe, så klarer jeg både mad og opvask.",
+                kupon: "Valgfri aftensmad lavet af din helt egen privatkok",
+                billedeUrl: ""
+            },
+            {
+                dag: 10,
+                size: "normal",
+                titel: "Halvvejs mod jul! 🎅",
+                besked: "Tænk at vi allerede er nået til d. 10. december! Tiden flyver afsted, når man er i verdens bedste selskab.",
+                kupon: "En lille overraskelses-godte næste gang vi mødes",
+                billedeUrl: ""
+            },
+            {
+                dag: 11,
+                size: "tall",
+                titel: "Spilaften 🎲",
+                besked: "Er du klar til at tabe i dit yndlingsspil? Jeg udfordrer dig til en hyggelig dyst næste gang vi er sammen, med julemusik i baggrunden!",
+                kupon: "Brætspils- eller kortspilsaften med masser af juleknas",
+                billedeUrl: ""
+            },
+            {
+                dag: 12,
+                size: "large",
+                titel: "Mit yndlingsmenneske 🥰",
+                besked: "Hvis jeg kunne vælge forfra blandt alle mennesker i hele verden, ville jeg vælge dig igen og igen. Hver eneste dag med dig i mit liv er en gave.",
+                kupon: "",
+                billedeUrl: ""
+            },
+            {
+                dag: 13,
+                size: "normal",
+                titel: "Glædelig Luciadag 🕯️✨",
+                besked: "Du lyser op i mit liv – uanset om vi er lige ved siden af hinanden eller sender beskeder på afstand. Må din dag blive fyldt med varme!",
+                kupon: "Hjemmebagte luciaboller eller en hyggelig tur på café sammen",
+                billedeUrl: ""
+            },
+            {
+                dag: 14,
+                size: "wide",
+                titel: "3. søndag i advent 🎄",
+                besked: "Nu begynder julestemningen for alvor at sprede sig. Jeg glæder mig til alt det, vi skal opleve sammen i december og i det nye år.",
+                kupon: "En spontan date-night helt efter dit ønske",
+                billedeUrl: ""
+            },
+            {
+                dag: 15,
+                size: "normal",
+                titel: "Et kys under misteltenen 😘",
+                besked: "Indløses øjeblikkeligt næste gang vi ser hinanden – og gerne med ekstra mange gentagelser!",
+                kupon: "Ubegrænsede kys og lange krammere hele næste gang vi ses",
+                billedeUrl: ""
+            },
+            {
+                dag: 16,
+                size: "normal",
+                titel: "Tid til ren afslapning 🛁",
+                besked: "December kan godt gå stærkt. Næste gang vi er sammen, skruer vi helt ned for tempoet og glemmer alt om planer og travlhed.",
+                kupon: "En helt fri aften sammen uden planer – kun ren afslapning",
+                billedeUrl: ""
+            },
+            {
+                dag: 17,
+                size: "wide",
+                titel: "Kun én uge til juleaften! 🎁",
+                besked: "Nedtællingen er for alvor i gang! Jeg håber, du nyder december lige så meget, som jeg nyder hvert eneste øjeblik med dig.",
+                kupon: "En kop varm te/kakao og en god snak uden telefoner næste gang vi ses",
+                billedeUrl: ""
+            },
+            {
+                dag: 18,
+                size: "large",
+                titel: "Tak for dig 💕",
+                besked: "Tak for din tålmodighed, din humor, din omsorg og for altid at gøre mig i godt humør. Jeg elsker dig højere, end ord kan beskrive.",
+                kupon: "",
+                billedeUrl: ""
+            },
+            {
+                dag: 19,
+                size: "normal",
+                titel: "Julemusik og dans 🎶",
+                besked: "Skru helt op for vores yndlings-julesang i dag! Jeg glæder mig til at danse en lille svingom med dig i køkkenet næste gang vi ses.",
+                kupon: "En svingom i køkkenet + et glas af dit yndlingsdrikke",
+                billedeUrl: ""
+            },
+            {
+                dag: 20,
+                size: "normal",
+                titel: "Køretur efter julelys 🚗✨",
+                besked: "Næste gang vi er sammen om aftenen, hopper vi i bilen med julemusik på anlægget og finder de vildeste juleudsmykkede huse!",
+                kupon: "Aftenkøretur med termokande og juleplayliste",
+                billedeUrl: ""
+            },
+            {
+                dag: 21,
+                size: "normal",
+                titel: "4. søndag i advent & Solhverv ❄️",
+                besked: "I dag er årets korteste dag – fra i morgen går vi mod lysere tider sammen. Alle fire lys er tændt!",
+                kupon: "Valgfri dessert eller kage næste gang vi er sammen",
+                billedeUrl: ""
+            },
+            {
+                dag: 22,
+                size: "wide",
+                titel: "Lille-lillejuleaften 🌟",
+                besked: "Ingen stress over juleforberedelserne. Vi har hinanden, og det er det aller-vigtigste.",
+                kupon: "Jeg klarer en af dine praktiske opgaver eller gøremål",
+                billedeUrl: ""
+            },
+            {
+                dag: 23,
+                size: "normal",
+                titel: "Glædelig Lillejuleaften! 🍚",
+                besked: "Nu er det lige før! Snart sænker julefreden sig for alvor. Jeg glæder mig så meget til at fejre juledagene med dig.",
+                kupon: "En skål varm risengrød med smørklat og kanelsukker",
+                billedeUrl: ""
+            },
+            {
+                dag: 24,
+                size: "large",
+                titel: "Glædelig Juleaften, Min Elskede! 🎄❤️",
+                besked: "Så nåede vi til den 24. december! Den allerbedste julegave i mit liv er ikke pakket ind under træet – det er dig. Glædelig jul, min skat. Jeg elsker dig!",
+                kupon: "Denne kupon gælder til et helt nyt år fyldt med kærlighed og eventyr sammen!",
+                billedeUrl: ""
+            }
+        ];
+
+        /* =========================================================================
+           3. APPLIKATIONSLOGIK (METRO-GRID, DATO-TJEK, HUKOMMELSE & MODAL)
+           ========================================================================= */
+        
+        // Blandet rækkefølge til Metro-fliserne (puslespillet går 100% op på både 2, 4 og 6 kolonner!)
+        const BLANDET_RAEKKEDFOLGE = [
+            1, 2, 3, 4,
+            5, 6, 7, 8,
+            9, 10, 11, 12,
+            13, 14, 15, 16,
+            17, 18, 19, 20,
+            21, 22, 23, 24
+        ];
+        // Bemærk: Da CSS Grid bruger `grid-auto-flow: dense`, kan vi blande rækkefølgen frit,
+        // og browseren pakker automatisk alle 2x2, 2x1, 1x2 og 1x1 felter tæt sammen uden huller!
+        const METRO_ORDER = [
+            1, 8, 3, 15,
+            5, 6, 2, 10,
+            14, 11, 12, 4,
+            13, 17, 18, 16,
+            7, 22, 19, 20,
+            21, 24, 23, 9
+        ];
+
+        // Små juleikoner til lågerne
+        const JULE_IKONER = ["🎄", "⭐", "❄️", "🎁", "🕯️", "🔔", "🦌", "🍪", "🧣", "✨", "🎅", "❤️"];
+
+        // Nøgle til localStorage (og backup i sessionStorage/window.name for ekstra sikkerhed)
+        const STORAGE_KEY = "kaereste_julekalender_aabnede_v2";
+
+        // Applikationens tilstand
+        let openedDoors = [];
+        let testMode = false;
+        let toastTimeout = null;
+
+        // DOM-elementer
+        const gridEl = document.getElementById("calendar-grid");
+        const modalEl = document.getElementById("door-modal");
+        const modalCardEl = document.getElementById("modal-card-content");
+        const closeModalBtn = document.getElementById("close-modal-btn");
+        const modalDoneBtn = document.getElementById("modal-done-btn");
+        const toggleTestBtn = document.getElementById("toggle-test-btn");
+        const testStatusText = document.getElementById("test-status-text");
+        const testBanner = document.getElementById("test-banner");
+        const resetDoorsBtn = document.getElementById("reset-doors-btn");
+        const toastEl = document.getElementById("toast-notification");
+        const toastMsgEl = document.getElementById("toast-message");
+        const progressBadge = document.getElementById("progress-badge");
+        const saveStatusText = document.getElementById("save-status-text");
+
+        // Opdater visuel status for hukommelse og fremdrift
+        function updateProgressUI(justSaved = false) {
+            if (progressBadge) {
+                progressBadge.textContent = `${openedDoors.length}/24 åbnet`;
+            }
+            if (saveStatusText && justSaved) {
+                saveStatusText.textContent = "Gemt lige nu ✓";
+                setTimeout(() => {
+                    saveStatusText.textContent = FIREBASE_DB_URL 
+                        ? "Gemt lokalt & i skyen ✓" 
+                        : "Gemt automatisk i browseren";
+                }, 2000);
+            }
+        }
+
+        // Indlæs gemte åbnede låger fra localStorage (og evt. Firebase)
+        async function loadOpenedDoors() {
+            let localList = [];
+
+            // 1. Læs fra localStorage
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        localList = parsed.map(Number).filter(n => n >= 1 && n <= 24);
+                    }
+                }
+            } catch (err) {
+                console.warn("Kunne ikke læse fra localStorage:", err);
+            }
+
+            // 2. Fallback fra window.name hvis localStorage skulle være blokeret i en lokal fil
+            if (localList.length === 0 && window.name && window.name.startsWith("JK_STATE:")) {
+                try {
+                    const parsed = JSON.parse(window.name.replace("JK_STATE:", ""));
+                    if (Array.isArray(parsed)) {
+                        localList = parsed.map(Number).filter(n => n >= 1 && n <= 24);
+                    }
+                } catch (e) {}
+            }
+
+            openedDoors = [...new Set(localList)];
+
+            // 3. Hvis Firebase URL er udfyldt, hent og flet data fra skyen
+            if (FIREBASE_DB_URL && FIREBASE_DB_URL.trim() !== "") {
+                try {
+                    const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, "");
+                    const res = await fetch(`${cleanUrl}/openedDoors.json`);
+                    if (res.ok) {
+                        const cloudData = await res.json();
+                        if (Array.isArray(cloudData)) {
+                            openedDoors = [...new Set([...openedDoors, ...cloudData.map(Number)])];
+                            saveOpenedDoors(false); // opdater lokal cache
+                        }
+                    }
+                    if (saveStatusText) saveStatusText.textContent = "Gemt lokalt & i skyen ✓";
+                } catch (err) {
+                    console.warn("Kunne ikke synkronisere med Firebase:", err);
+                }
+            }
+
+            updateProgressUI(false);
+        }
+
+        // Gem åbnede låger øjeblikkeligt i localStorage (og evt. Firebase)
+        async function saveOpenedDoors(syncCloud = true) {
+            const uniqueSorted = [...new Set(openedDoors)].sort((a, b) => a - b);
+            openedDoors = uniqueSorted;
+
+            // Gem i localStorage
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(uniqueSorted));
+            } catch (err) {
+                console.warn("Kunne ikke gemme til localStorage:", err);
+            }
+
+            // Ekstra sikkerhedskopiering i window.name
+            try {
+                window.name = "JK_STATE:" + JSON.stringify(uniqueSorted);
+            } catch (e) {}
+
+            updateProgressUI(true);
+
+            // Hvis Firebase URL er udfyldt, gem også i skyen
+            if (syncCloud && FIREBASE_DB_URL && FIREBASE_DB_URL.trim() !== "") {
+                try {
+                    const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, "");
+                    await fetch(`${cleanUrl}/openedDoors.json`, {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(uniqueSorted)
+                    });
+                } catch (err) {
+                    console.warn("Kunne ikke gemme til Firebase:", err);
+                }
+            }
+        }
+
+        // Tjek om en given låge må åbnes ud fra dagens dato
+        function canOpenDoor(dayNumber) {
+            if (testMode) return { allowed: true };
+
+            const now = new Date();
+            const currentMonth = now.getMonth(); // 0 = januar, 11 = december
+            const currentDay = now.getDate();
+
+            // Hvis det IKKE er december endnu (f.eks. november)
+            if (currentMonth < 11) {
+                return {
+                    allowed: false,
+                    reason: `Hov, ikke snyde! Kalenderen starter først d. 1. december – du må vente til d. ${dayNumber}. december 🎅`
+                };
+            }
+
+            // Hvis det er december, men vi ikke er nået til lågens dag endnu
+            if (currentMonth === 11 && currentDay < dayNumber) {
+                const daysLeft = dayNumber - currentDay;
+                const dayWord = daysLeft === 1 ? "dag" : "dage";
+                return {
+                    allowed: false,
+                    reason: `Hov, ikke snyde! Du må vente ${daysLeft} ${dayWord} endnu – låge ${dayNumber} åbner først d. ${dayNumber}. december 🎅`
+                };
+            }
+
+            return { allowed: true };
+        }
+
+        // Tjek om en låge er præcis dagens låge (i december)
+        function isTodayDoor(dayNumber) {
+            const now = new Date();
+            return now.getMonth() === 11 && now.getDate() === dayNumber;
+        }
+
+        // Vis en midlertidig toast-besked nederst på skærmen
+        function showToast(message) {
+            toastMsgEl.textContent = message;
+            toastEl.classList.remove("translate-y-24", "opacity-0");
+            toastEl.classList.add("translate-y-0", "opacity-100");
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove("translate-y-0", "opacity-100");
+                toastEl.classList.add("translate-y-24", "opacity-0");
+            }, 3400);
+        }
+
+        // Åbn pop-up modal med indholdet for den valgte dag
+        function openDoorModal(dayNumber) {
+            const doorData = KALENDER_DATA.find(item => item.dag === dayNumber);
+            if (!doorData) return;
+
+            // Udfyld modal-felter
+            document.getElementById("modal-date-badge").textContent = `🎄 ${doorData.dag}. December`;
+            document.getElementById("modal-title").textContent = doorData.titel;
+            document.getElementById("modal-message").textContent = doorData.besked;
+
+            // Håndter valgfrit billede
+            const imgWrapper = document.getElementById("modal-image-wrapper");
+            const imgEl = document.getElementById("modal-image");
+            if (doorData.billedeUrl && doorData.billedeUrl.trim() !== "") {
+                imgEl.src = doorData.billedeUrl.trim();
+                imgWrapper.classList.remove("hidden");
+            } else {
+                imgWrapper.classList.add("hidden");
+                imgEl.src = "";
+            }
+
+            // Håndter valgfri kupon
+            const couponWrapper = document.getElementById("modal-coupon-wrapper");
+            const couponText = document.getElementById("modal-coupon-text");
+            if (doorData.kupon && doorData.kupon.trim() !== "") {
+                couponText.textContent = doorData.kupon.trim();
+                couponWrapper.classList.remove("hidden");
+            } else {
+                couponWrapper.classList.add("hidden");
+            }
+
+            // Vis modal med blød animation
+            modalEl.classList.remove("hidden");
+            modalEl.classList.add("flex");
+            
+            // Force reflow så CSS transition aktiveres
+            void modalEl.offsetWidth;
+            
+            modalEl.classList.remove("opacity-0");
+            modalCardEl.classList.remove("scale-90", "opacity-0");
+            modalCardEl.classList.add("scale-100", "opacity-100");
+        }
+
+        // Luk pop-up modal
+        function closeDoorModal() {
+            modalEl.classList.add("opacity-0");
+            modalCardEl.classList.remove("scale-100", "opacity-100");
+            modalCardEl.classList.add("scale-90", "opacity-0");
+
+            setTimeout(() => {
+                modalEl.classList.add("hidden");
+                modalEl.classList.remove("flex");
+            }, 300);
+        }
+
+        // Håndter klik på en låge
+        function handleDoorClick(dayNumber, cardElement) {
+            const check = canOpenDoor(dayNumber);
+
+            if (!check.allowed) {
+                // Ryst lågen og vis besked
+                cardElement.classList.remove("animate-shake");
+                void cardElement.offsetWidth; // genstart animation
+                cardElement.classList.add("animate-shake");
+                showToast(check.reason);
+                return;
+            }
+
+            // Marker lågen som åbnet i hukommelsen, hvis den ikke allerede er det
+            if (!openedDoors.includes(dayNumber)) {
+                openedDoors.push(dayNumber);
+                saveOpenedDoors();
+                renderCalendar(); // Opdater udseendet på lågen
+            }
+
+            // Åbn dagens julekort
+            openDoorModal(dayNumber);
+        }
+
+        // Tegn alle 24 låger i Metro / Bento-gitteret
+        function renderCalendar() {
+            gridEl.innerHTML = "";
+
+            METRO_ORDER.forEach((dayNumber, index) => {
+                const doorData = KALENDER_DATA.find(item => item.dag === dayNumber) || { size: "normal", titel: "" };
+                const isOpened = openedDoors.includes(dayNumber);
+                const isToday = isTodayDoor(dayNumber);
+                const icon = JULE_IKONER[index % JULE_IKONER.length];
+
+                // Vælg Metro-størrelsesklasse ud fra konfigurationen
+                const sizeMap = {
+                    normal: "tile-normal",
+                    wide: "tile-wide",
+                    tall: "tile-tall",
+                    large: "tile-large"
+                };
+                const tileClass = sizeMap[doorData.size] || "tile-normal";
+                const isLarge = doorData.size === "large";
+                const isFeatured = doorData.size === "large" || doorData.size === "wide" || doorData.size === "tall";
+
+                const container = document.createElement("div");
+                container.className = `door-container ${tileClass}`;
+
+                const card = document.createElement("button");
+                card.type = "button";
+                card.setAttribute("aria-label", `Låge ${dayNumber} december`);
+                
+                let stateClass = isOpened ? "door-opened" : "door-closed";
+                if (!isOpened && isFeatured) {
+                    stateClass += " door-featured";
+                }
+                if (!isOpened && isToday) {
+                    stateClass += " door-today";
+                }
+
+                card.className = `door-card ${stateClass} rounded-2xl p-3.5 sm:p-4 flex flex-col items-center justify-center relative overflow-hidden`;
+
+                // Tilpas skriftstørrelse til om flisen er stor (2x2) eller almindelig
+                const numberSizeClass = isLarge 
+                    ? "text-5xl sm:text-6xl md:text-7xl" 
+                    : "text-3xl sm:text-4xl md:text-5xl";
+
+                if (isOpened) {
+                    // Visuel stil for en åbnet låge (med preview af titlen på større fliser)
+                    const previewTitle = (isFeatured && doorData.titel) 
+                        ? `<span class="text-xs sm:text-sm font-medium text-amber-200/90 line-clamp-1 px-2 mt-1">${doorData.titel}</span>` 
+                        : "";
+
+                    card.innerHTML = `
+                        <span class="absolute top-2.5 right-3 text-[11px] text-emerald-300/85 font-semibold bg-emerald-950/70 px-2 py-0.5 rounded-full border border-emerald-500/25">✓ Åbnet</span>
+                        <span class="${isLarge ? 'text-3xl sm:text-4xl mb-1.5' : 'text-xl sm:text-2xl mb-0.5'} opacity-90">${icon}</span>
+                        <span class="font-christmas ${numberSizeClass} font-bold text-amber-200/85 leading-none">${dayNumber}</span>
+                        ${previewTitle}
+                        <span class="text-[11px] text-amber-100/55 mt-1">Klik for at læse igen</span>
+                    `;
+                } else {
+                    // Visuel stil for en lukket låge
+                    const todayBadge = isToday 
+                        ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-red-950 text-[10px] font-bold uppercase tracking-wider shadow">I dag!</span>` 
+                        : "";
+                    
+                    const subtitleTag = dayNumber === 24 
+                        ? `<span class="text-xs sm:text-sm text-amber-200 font-semibold mt-1.5 tracking-wide">Juleaften ✨</span>`
+                        : (isLarge ? `<span class="text-xs text-amber-200/75 mt-1.5">Særlig julehilsen ✨</span>` : "");
+
+                    card.innerHTML = `
+                        ${todayBadge}
+                        <span class="absolute top-2.5 right-3 ${isLarge ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'} opacity-85">${icon}</span>
+                        <span class="font-christmas ${numberSizeClass} font-bold text-amber-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)] leading-none">
+                            ${dayNumber}
+                        </span>
+                        ${subtitleTag}
+                    `;
+                }
+
+                card.addEventListener("click", () => handleDoorClick(dayNumber, card));
+                container.appendChild(card);
+                gridEl.appendChild(container);
+            });
+        }
+
+        /* =========================================================================
+           4. TEST-TILSTAND & EVENT LISTENERS
+           ========================================================================= */
+        toggleTestBtn.addEventListener("click", () => {
+            testMode = !testMode;
+            testStatusText.textContent = testMode ? "Til" : "Fra";
+            
+            if (testMode) {
+                testBanner.classList.remove("hidden");
+                resetDoorsBtn.classList.remove("hidden");
+                toggleTestBtn.classList.add("border-amber-400", "text-amber-300");
+            } else {
+                testBanner.classList.add("hidden");
+                resetDoorsBtn.classList.add("hidden");
+                toggleTestBtn.classList.remove("border-amber-400", "text-amber-300");
+            }
+        });
+
+        resetDoorsBtn.addEventListener("click", () => {
+            openedDoors = [];
+            saveOpenedDoors();
+            renderCalendar();
+            showToast("Alle låger er nu lukket igen! 🎄");
+        });
+
+        // Luk modal via knapper, klik udenfor kortet eller Escape-tasten
+        closeModalBtn.addEventListener("click", closeDoorModal);
+        modalDoneBtn.addEventListener("click", closeDoorModal);
+        modalEl.addEventListener("click", (e) => {
+            if (e.target === modalEl) closeDoorModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && !modalEl.classList.contains("hidden")) {
+                closeDoorModal();
+            }
+        });
+
+        // Gem automatisk hvis fanen lukkes eller skjules
+        window.addEventListener("beforeunload", () => {
+            saveOpenedDoors(false);
+        });
+
+        /* =========================================================================
+           5. BLID SNEFNUG-EFFEKT I BAGGRUNDEN (CANVAS)
+           ========================================================================= */
+        function initSnowfall() {
+            const canvas = document.getElementById("snow-canvas");
+            const ctx = canvas.getContext("2d");
+            let width = (canvas.width = window.innerWidth);
+            let height = (canvas.height = window.innerHeight);
+
+            const snowflakeCount = Math.min(75, Math.floor(width / 15));
+            const snowflakes = [];
+
+            for (let i = 0; i < snowflakeCount; i++) {
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: Math.random() * 2.8 + 1,
+                    speedY: Math.random() * 0.8 + 0.3,
+                    speedX: Math.random() * 0.5 - 0.25,
+                    opacity: Math.random() * 0.55 + 0.2
+                });
+            }
+
+            window.addEventListener("resize", () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            function animateSnow() {
+                ctx.clearRect(0, 0, width, height);
+
+                for (let flake of snowflakes) {
+                    ctx.beginPath();
+                    ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 250, 240, ${flake.opacity})`;
+                    ctx.fill();
+
+                    flake.y += flake.speedY;
+                    flake.x += flake.speedX;
+
+                    if (flake.y > height) {
+                        flake.y = -5;
+                        flake.x = Math.random() * width;
+                    }
+                    if (flake.x > width) flake.x = 0;
+                    if (flake.x < 0) flake.x = width;
+                }
+
+                requestAnimationFrame(animateSnow);
+            }
+
+            animateSnow();
+        }
+
+        // Start applikationen når siden er indlæst
+        window.onload = async function () {
+            await loadOpenedDoors();
+            renderCalendar();
+            initSnowfall();
+        };
+    </script>
+</body>
+</html>
